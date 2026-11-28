@@ -1,0 +1,60 @@
+name: Build Codex Bar
+
+# Builds the macOS menu-bar app on a GitHub-hosted macOS runner, runs the
+# bundled tests, uploads the .app as a zip artifact, and publishes a GitHub
+# Release whenever a `v*` tag is pushed.
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build macOS app
+    runs-on: macos-latest
+    permissions:
+      contents: write # required to create the Release on tag pushes
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          echo "Runner arch: $(uname -m)"
+          clang --version
+          xcodebuild -version
+
+      - name: Run unit tests
+        run: ./scripts/test.sh
+
+      - name: Build app bundle
+        # Defaults to a universal binary (arm64 + x86_64). To build a
+        # single-arch slice instead, set: env: { ARCHS: arm64 }
+        run: ./scripts/build_app.sh
+
+      - name: Package .app into zip
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent "Codex Bar.app" "Codex Bar.zip"
+          ls -la
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-bar-app
+          path: dist/Codex Bar.zip
+          retention-days: 7
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          gh release create "$TAG" "dist/Codex Bar.zip" \
+            --title "$TAG" \
+            --notes "Automated build of $TAG (universal: arm64 + x86_64)." \
+            --verify-tag

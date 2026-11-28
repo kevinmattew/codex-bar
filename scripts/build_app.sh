@@ -16,12 +16,21 @@ cd "$ROOT_DIR"
 
 mkdir -p "$RELEASE_DIR"
 
+# Architectures to slice into a universal binary. Override with e.g.
+# `ARCHS=arm64 ./scripts/build_app.sh` for a single-arch build.
+ARCHS="${ARCHS:-arm64 x86_64}"
+arch_args=()
+for arch in $ARCHS; do
+  arch_args+=(-arch "$arch")
+done
+
 clang \
   -fobjc-arc \
   -O2 \
   -Wall \
   -Wextra \
   -Werror \
+  "${arch_args[@]}" \
   -mmacosx-version-min=13.0 \
   -I Sources/CodexBarCore \
   -framework Cocoa \

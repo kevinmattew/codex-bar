@@ -78,6 +78,25 @@ You can also install to another folder:
 ./scripts/install.sh "$HOME/Applications"
 ```
 
+## CI Build with GitHub Actions
+
+If you do not have a Mac, the included workflow (`.github/workflows/build.yml`)
+builds the app on a GitHub-hosted macOS runner:
+
+- Runs on push, pull request, or manual dispatch (`workflow_dispatch`).
+- Executes `scripts/test.sh`, then `scripts/build_app.sh`, and uploads the
+  packaged `Codex Bar.zip` as a workflow artifact.
+- Pushing a `v*` tag creates a GitHub Release with the zip attached.
+
+The build defaults to a universal binary (`arm64` + `x86_64`). To produce a
+single-architecture slice, set `ARCHS` (for example `ARCHS=arm64`) in the
+build step. The app is not code-signed, so the first launch may need to be
+allowed via right-click → Open, or by removing the quarantine attribute:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Codex Bar.app"
+```
+
 ## Settings
 
 Settings are stored with `UserDefaults` under the app bundle identifier `com.local.codexbar`.
